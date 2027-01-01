@@ -1,0 +1,78 @@
+version: '3.9'
+
+services:
+  # ─── PostgreSQL Database ───
+  postgres:
+    image: postgres:16-alpine
+    container_name: docmint-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a URL-safe database password}
+      POSTGRES_DB: docmint
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ─── Redis Cache ───
+  redis:
+    image: redis:7-alpine
+    container_name: docmint-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set a Redis password}
+    command: ["sh", "-c", 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ─── Next.js Application ───
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: docmint-app
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Set a URL-safe database password}@postgres:5432/docmint?schema=public
+      # The image is the production build — run it as production so the
+      # prod-only safety checks (webhook IP whitelist, startup config warning)
+      # and production behavior are active.
+      NODE_ENV: production
+      AUTH_SECRET: ${AUTH_SECRET}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ─── Migration Runner ───
+  migrate:
+    image: node:20-alpine
+    container_name: docmint-migrate
+    working_dir: /app
+    volumes:
+      - ..:/app
+    command: >
+      sh -c "npm install -g prisma && prisma generate && prisma db push"
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Set a URL-safe database password}@postgres:5432/docmint?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
