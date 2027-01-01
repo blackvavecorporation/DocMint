@@ -51,7 +51,27 @@ function Sheet({template,category}:Pick<Props,'template'|'category'>) {
 
 export function TemplateCard({template,category,href,instant}:Props){
   const dialog=useRef<HTMLDialogElement>(null);
-  const open=()=>dialog.current?.showModal();
+  const [sample, setSample] = useState('');
+  const [pending, setPending] = useState(false);
+  async function open() {
+    dialog.current?.showModal();
+    if (sample || pending || template.isPremium || (!instant && template.visibility !== 'PUBLIC')) return;
+    setPending(true);
+    try {
+      const response = await fetch('/api/instant/sample', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ templateId: template.id, format: 'pdf', variables: {} }),
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!response.ok) return;
+      const result = await response.json();
+      if (result.data?.isSample && typeof result.data.html === 'string') setSample(result.data.html);
+    } catch {
+      // Keep the labelled illustrative sheet if the renderer is unavailable.
+    } finally {
+      setPending(false);
+    }
+  }
   const useLink=<Link href={href} onClick={()=>dialog.current?.close()}>Use template <ArrowRight size={14}/></Link>;
   const price=template.isPremium?'Premium':instant || template.visibility==='PUBLIC'?'₹9 instant':template.visibility==='ORGANIZATION'?'Team':'Private';
   return <article className="catalog-card">
@@ -66,8 +86,11 @@ export function TemplateCard({template,category,href,instant}:Props){
     </div>
     <dialog ref={dialog} className="reader" aria-label={template.name+' preview'}>
       <div className="reader-head"><strong>{template.name}</strong><button aria-label="Close preview" onClick={()=>dialog.current?.close()}><X/></button></div>
-      <div className="reader-pages"><div className="sheet-holder"><Sheet template={template} category={category}/></div></div>
-      <div className="doc-actions"><span>Sample preview · Final formatting may vary</span>{useLink}</div>
+      {sample ? <iframe title={template.name + ' export preview'} sandbox="" referrerPolicy="no-referrer"
+        className="mx-auto my-3 w-full max-w-[820px] flex-1 bg-white"
+        srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">${sample}`} /> :
+      <div className="reader-pages"><div className="sheet-holder"><Sheet template={template} category={category}/></div></div>}
+      <div className="doc-actions"><span>{pending ? 'Loading export preview...' : sample ? 'Watermarked export preview' : 'Example layout - final formatting may vary'}</span>{useLink}</div>
     </dialog>
   </article>;
 }

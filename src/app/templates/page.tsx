@@ -57,22 +57,22 @@ function TemplatesPageContent() {
   const [templates, setTemplates] = useState<TemplateListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState(searchParams.get('search') ?? '');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  
-  // Read initial category from URL params (e.g. from home page category cards)
-  useEffect(() => {
-    // searchParams.get() already URL-decodes the value.
-    const cat = searchParams.get('category');
-    if (cat) {
-      const known = DOCUMENT_CATEGORIES.find(c => c.name === cat);
-      // Intentional: sync the selected category with the URL param.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (known) setSelectedCategory(known.name);
-    }
-  }, [searchParams]);
-  const [selectedVisibility, setSelectedVisibility] = useState('');
-  const [sortBy, setSortBy] = useState('usageCount');
+  const urlSearch = searchParams.get('search') ?? '';
+  const [search, setSearch] = useState(urlSearch);
+  const [previousQuery, setPreviousQuery] = useState(urlSearch);
+  if (previousQuery !== urlSearch) {
+    setPreviousQuery(urlSearch);
+    setSearch(urlSearch);
+  }
+  const selectedCategory = DOCUMENT_CATEGORIES.find(c => c.name === searchParams.get('category'))?.name ?? '';
+  const selectedVisibility = VISIBILITY_FILTERS.find(v => v.value === searchParams.get('type'))?.value ?? '';
+  const sortBy = searchParams.get('sortBy') || 'usageCount';
+  function updateFilter(key: string, value: string) {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+    window.history.replaceState(null, '', url);
+  }
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -140,22 +140,17 @@ function TemplatesPageContent() {
     }
   }, []);
 
-  // Filter / sort changes → jump back to page 1 and refetch.
   useEffect(() => {
-    // Intentional: reset the page when the filter set changes.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPage(1);
-    fetchTemplates(searchRef.current, 1);
-  }, [selectedCategory, selectedVisibility, sortBy, fetchTemplates]);
-
-  // Search — debounced; fires only on the search term (fetchTemplates is stable).
-  useEffect(() => {
-    const delay = setTimeout(() => {
+    requestSeq.current++;
+    const timer = setTimeout(() => {
       setPage(1);
-      fetchTemplates(searchRef.current, 1);
-    }, 300);
-    return () => clearTimeout(delay);
-  }, [search, fetchTemplates]);
+      if ((new URL(window.location.href).searchParams.get('search') ?? '') !== search) updateFilter('search', search);
+      fetchTemplates(search, 1);
+    }, search ? 250 : 0);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [search, selectedCategory, selectedVisibility, sortBy, fetchTemplates]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
@@ -218,7 +213,7 @@ function TemplatesPageContent() {
             <div className="flex gap-2">
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
+                onChange={(e) => updateFilter('sortBy', e.target.value)}
                 className="px-3 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="usageCount">Most Popular</option>
@@ -246,7 +241,7 @@ function TemplatesPageContent() {
               return (
                 <button
                   key={vf.value}
-                  onClick={() => setSelectedVisibility(selectedVisibility === vf.value ? '' : vf.value)}
+                  onClick={() => updateFilter('type', selectedVisibility === vf.value ? '' : vf.value)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                     selectedVisibility === vf.value
                       ? 'bg-blue-100 text-blue-700 ring-1 ring-blue-300'
@@ -267,7 +262,7 @@ function TemplatesPageContent() {
         {/* Categories */}
         <div className="flex flex-wrap gap-2 mb-6">
           <button
-            onClick={() => setSelectedCategory('')}
+            onClick={() => updateFilter('category', '')}
             className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
               !selectedCategory ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
@@ -277,7 +272,7 @@ function TemplatesPageContent() {
           {DOCUMENT_CATEGORIES.map((cat) => (
             <button
               key={cat.slug}
-              onClick={() => setSelectedCategory(selectedCategory === cat.name ? '' : cat.name)}
+              onClick={() => updateFilter('category', selectedCategory === cat.name ? '' : cat.name)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
                 selectedCategory === cat.name
                   ? 'bg-gray-900 text-white'

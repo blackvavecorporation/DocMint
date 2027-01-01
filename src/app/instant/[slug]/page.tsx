@@ -417,7 +417,7 @@ td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;word-wrap:break-word
       }
 
       const { html, slug } = data.data;
-      await generatePDFClientSide(html, `${slug || 'document'}-SAMPLE.pdf`);
+      await generatePDFClientSide(html, `${slug || 'document-SAMPLE'}.pdf`);
       toast.success('Free sample PDF downloaded! 📄');
     } catch {
       toast.error('Sample download failed. Please try again.');
@@ -490,7 +490,7 @@ td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;word-wrap:break-word
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
       {/* Top Bar */}
-      <div className="border-b border-gray-200 bg-white/80 backdrop-blur-sm sticky top-0 z-20">
+      <div className="border-b border-gray-200 bg-white/80 backdrop-blur-sm sticky top-16 z-20">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link href="/instant" className="flex items-center gap-2 text-gray-600 hover:text-gray-900">
             <ArrowLeft className="w-4 h-4" />
@@ -669,12 +669,12 @@ td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;word-wrap:break-word
                   )}
 
                   {/* Action Buttons: Preview & Free Sample Download */}
-                  <div className="mt-6 pt-6 border-t border-gray-100 flex flex-wrap gap-3 items-center">
+                  <div className="mt-6 pt-6 border-t border-gray-100 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center">
                     <Button onClick={handlePreview} disabled={previewLoading} size="lg">
                       {previewLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Eye className="w-4 h-4 mr-2" />}
                       Preview Document
                     </Button>
-                    <Button onClick={handleDownloadSample} disabled={sampleDownloading} variant="outline" size="lg" className="border-blue-200 text-blue-700 hover:bg-blue-50">
+                    <Button onClick={handleDownloadSample} disabled={sampleDownloading} variant="outline" size="lg" className="border-blue-200 px-2 text-sm sm:px-5 sm:text-base text-blue-700 hover:bg-blue-50">
                       {sampleDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2 text-blue-600" />}
                       Download Free Sample PDF
                     </Button>
@@ -773,8 +773,8 @@ td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;word-wrap:break-word
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                   </svg>
                   <div>
-                    <p className="text-xs font-medium text-gray-900">100% Secure</p>
-                    <p className="text-xs text-gray-500 mt-0.5">Payment processed by Razorpay. No data stored permanently.</p>
+                    <p className="text-xs font-medium text-gray-900">Payment details</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Razorpay processes payments. Review the sample before checkout.</p>
                   </div>
                 </div>
               </div>

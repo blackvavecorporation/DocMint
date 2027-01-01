@@ -47,6 +47,17 @@ export class EmailService {
     attachments?: { filename: string; content: string }[];
   }): Promise<boolean> {
     try {
+      // Explicit local-only delivery. Keep account links outside the web root.
+      if (process.env.NODE_ENV === 'development' && process.env.LOCAL_MAIL_DIR && !this.apiKey) {
+        const { mkdir, writeFile } = await import('node:fs/promises');
+        const { join } = await import('node:path');
+        const dir = process.env.LOCAL_MAIL_DIR;
+        await mkdir(dir, { recursive: true, mode: 0o700 });
+        const { to, subject, html } = options;
+        await writeFile(join(dir, Date.now() + '-' + crypto.randomUUID() + '.json'),
+          JSON.stringify({ to, subject, html }), { mode: 0o600, flag: 'wx' });
+        return true;
+      }
       if (!this.apiKey) {
         console.warn('Email service not configured. Set RESEND_API_KEY.');
         return false;

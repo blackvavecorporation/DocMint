@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     // possible through this limiter alone, but combined with the generic 409
     // below it keeps bulk account/org creation from being scripted.
     const ip = getClientIp(request);
-    if (!checkRateLimit(`signup:${ip}`, 5, 60_000)) {
+    if (!await checkRateLimit(`signup:${ip}`, 5, 60_000)) {
       return NextResponse.json(
         { success: false, error: 'Too many signup attempts. Please try again later.' },
         { status: 429 }
@@ -54,6 +54,11 @@ export async function POST(request: Request) {
     // Normalize: emails are stored and matched lowercased everywhere.
     const normalizedEmail = email.trim().toLowerCase();
 
+    if (![name, companyName, address, mobile].every(value => typeof value === 'string' && value.trim()) ||
+        [gstNumber, panNumber].some(value => value != null && typeof value !== 'string')) {
+      return NextResponse.json({ success: false, error: 'Invalid account details' }, { status: 400 });
+    }
+
     // Check if email exists
     const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (existingUser) {
@@ -63,18 +68,18 @@ export async function POST(request: Request) {
       );
     }
 
-    // Create organization and user in a transaction
+    const hashedPassword = await bcrypt.hash(password, 12);
+    const slugBase = companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 45).replace(/(^-|-$)/g, '') || 'team';
+    // Different customers can share the same legal company name.
     const result = await prisma.$transaction(async (tx) => {
       // Create organization
       const org = await tx.organization.create({
         data: {
           name: companyName,
-          slug: companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+          slug: slugBase + '-' + crypto.randomBytes(6).toString('hex'),
         },
       });
 
-      // Hash password
-      const hashedPassword = await bcrypt.hash(password, 12);
 
       // Create user
       const user = await tx.user.create({

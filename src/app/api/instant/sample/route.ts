@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   try {
     // Abuse guard: sample generation is CPU-heavy (DOCX/PDF render).
     const ip = getClientIp(request);
-    if (!checkRateLimit(`sample:${ip}`, 10, 60_000)) {
+    if (!await checkRateLimit(`sample:${ip}`, 10, 60_000)) {
       return NextResponse.json(
         { success: false, error: 'Too many sample requests. Please slow down.' },
         { status: 429 }

@@ -29,6 +29,9 @@ case "$1" in
     for k in AUTH_SECRET DATABASE_URL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET MICROSOFT_CLIENT_ID MICROSOFT_CLIENT_SECRET RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET RESEND_API_KEY RESEND_FROM_EMAIL SUPPORT_EMAIL; do
       secrets+="$k=$k:latest,"
     done
+    if [[ ${SHARED_QUOTAS:-false} == true ]]; then
+      secrets+="UPSTASH_REDIS_REST_URL=UPSTASH_REDIS_REST_URL:latest,UPSTASH_REDIS_REST_TOKEN=UPSTASH_REDIS_REST_TOKEN:latest,"
+    fi
     args=()
     if gcloud run services describe docmint --region="$region" >/dev/null 2>&1; then args+=(--no-traffic); fi
     gcloud run deploy docmint --region="$region" --image="$web" --service-account="docmint-web@$account" \

@@ -125,7 +125,7 @@ export function CustomContentCard({
         <label className="block text-sm font-medium text-gray-700 mb-2">Extra Fields</label>
         <div className="space-y-2">
           {fields.map((field, idx) => (
-            <div key={idx} className="flex gap-2 items-center">
+            <div key={idx} className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
               <input
                 type="text"
                 value={field.label}
@@ -133,7 +133,7 @@ export function CustomContentCard({
                   onFieldsChange(fields.map((f, i) => (i === idx ? { ...f, label: e.target.value } : f)))
                 }
                 placeholder="Label"
-                className="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
+                className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
               />
               <input
                 type="text"
@@ -142,7 +142,7 @@ export function CustomContentCard({
                   onFieldsChange(fields.map((f, i) => (i === idx ? { ...f, value: e.target.value } : f)))
                 }
                 placeholder="Value"
-                className="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
+                className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
               />
               <button
                 type="button"
@@ -153,20 +153,20 @@ export function CustomContentCard({
               </button>
             </div>
           ))}
-          <div className="flex gap-2 items-center">
+          <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
             <input
               type="text"
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
               placeholder="New field label"
-              className="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
+              className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
             />
             <input
               type="text"
               value={newValue}
               onChange={(e) => setNewValue(e.target.value)}
               placeholder="Value"
-              className="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
+              className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
             />
             <Button
               type="button"

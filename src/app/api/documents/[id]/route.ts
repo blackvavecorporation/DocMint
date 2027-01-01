@@ -53,6 +53,9 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, data: document });
   } catch (error) {
+    if (error instanceof Error && error.message === 'Folder not found') {
+      return NextResponse.json({ success: false, error: error.message }, { status: 404 });
+    }
     console.error('Document update error:', error);
     return NextResponse.json(
       { success: false, error: 'Failed to update document' },

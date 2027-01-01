@@ -44,6 +44,10 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!session) return;
+    if (session.user?.role === 'SUPER_ADMIN') {
+      router.replace('/admin/dashboard');
+      return;
+    }
     let cancelled = false;
 
     const safeFetch = async (url: string) => {
@@ -76,7 +80,7 @@ export default function DashboardPage() {
     });
 
     return () => { cancelled = true; };
-  }, [session]);
+  }, [session, router]);
 
   if (status === 'loading' || isLoading) {
     return (

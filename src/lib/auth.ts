@@ -58,7 +58,7 @@ const providers: Provider[] = [
 // would let anyone who can register an OAuth account with a victim's email
 // sign in as that user. The signInCallback below enforces that OAuth may
 // only sign in an existing, active, email-verified user.
-if (process.env.GOOGLE_CLIENT_ID) {
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
   providers.push(
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
@@ -68,7 +68,7 @@ if (process.env.GOOGLE_CLIENT_ID) {
 }
 
 // ─── Microsoft Entra ID (only if configured) ───
-if (process.env.MICROSOFT_CLIENT_ID) {
+if (process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET) {
   providers.push(
     Microsoft({
       clientId: process.env.MICROSOFT_CLIENT_ID,
@@ -112,7 +112,7 @@ export async function authorizeCallback(credentials: any): Promise<any> {
 
   // Brute-force guard: at most 10 failed-or-successful attempts per minute
   // per email, across all IPs (the authorize callback has no request/IP).
-  if (!checkRateLimit(`login:${email}`, 10, 60_000)) {
+  if (!await checkRateLimit(`login:${email}`, 10, 60_000)) {
     await logAuthEvent(
       SecurityEventAction.LOGIN_RATE_LIMITED,
       false,

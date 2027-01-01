@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     }
 
     // At most one reset email per address per minute.
-    if (!checkRateLimit(`forgot-password:${email}`, 1, 60_000)) {
+    if (!await checkRateLimit(`forgot-password:${email}`, 1, 60_000)) {
       return NextResponse.json(
         {
           success: true,
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     // input, so a loop over distinct target addresses was unbounded and each
     // accepted call cost a real outbound email. This per-IP ceiling bounds
     // mail volume regardless of how many addresses are cycled.
-    if (!checkRateLimit(`forgot-password:ip:${getClientIp(request)}`, 5, 3_600_000)) {
+    if (!await checkRateLimit(`forgot-password:ip:${getClientIp(request)}`, 5, 3_600_000)) {
       return NextResponse.json(
         {
           success: true,

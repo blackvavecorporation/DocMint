@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, Suspense } from 'react';
-import { signIn } from 'next-auth/react';
+import { useState, useEffect, Suspense } from 'react';
+import { signIn, getProviders } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
@@ -12,6 +12,10 @@ import { Eye, EyeOff, Loader2, Mail, Lock } from 'lucide-react';
 
 function LoginContent() {
   const router = useRouter();
+  const [providers, setProviders] = useState<string[]>([]);
+  useEffect(() => {
+    getProviders().then(result => setProviders(Object.keys(result ?? {}))).catch(() => {});
+  }, []);
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -44,7 +48,7 @@ function LoginContent() {
         // ?callbackUrl=...). Only relative paths are honored — an absolute
         // URL would be an open redirect.
         const rawCallback = searchParams.get('callbackUrl') || '';
-        const callbackUrl = rawCallback.startsWith('/') && !rawCallback.startsWith('//')
+        const callbackUrl = rawCallback.startsWith('/') && !rawCallback.startsWith('//') && !rawCallback.includes('\\') && new URL(rawCallback, location.origin).origin === location.origin
           ? rawCallback
           : '/dashboard';
         router.push(callbackUrl);
@@ -77,9 +81,9 @@ function LoginContent() {
 
         <Card>
           <CardContent className="p-6 space-y-6">
-            {/* OAuth Buttons */}
-            <div className="grid grid-cols-2 gap-3">
-              <Button
+            {(providers.includes('google') || providers.includes('microsoft-entra-id')) && <>
+            <div className="grid grid-flow-col gap-3">
+              {providers.includes('google') && <Button
                 variant="outline"
                 onClick={() => handleOAuthSignIn('google')}
                 disabled={isLoading}
@@ -92,8 +96,8 @@ function LoginContent() {
                   <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
                 Google
-              </Button>
-              <Button
+              </Button>}
+              {providers.includes('microsoft-entra-id') && <Button
                 variant="outline"
                 onClick={() => handleOAuthSignIn('microsoft-entra-id')}
                 disabled={isLoading}
@@ -103,7 +107,7 @@ function LoginContent() {
                   <path d="M11.37 12.14L1 13.36V22l10.37-1.48V12.14zM12.62 12.14V20.5L23 22V13.36l-10.38 1.42zM11.37 1.5L1 2.64v8.64l10.37-1.48V1.5zM12.62 1.5V9.8L23 11.28V2.64L12.62 1.5z" />
                 </svg>
                 Microsoft
-              </Button>
+              </Button>}
             </div>
 
             <div className="relative">
@@ -115,7 +119,7 @@ function LoginContent() {
               </div>
             </div>
 
-            {/* Login Form */}
+            </>}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="relative">
                 <div className="absolute top-[38px] left-0 flex items-center pl-3 pointer-events-none">

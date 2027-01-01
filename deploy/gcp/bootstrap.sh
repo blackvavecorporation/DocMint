@@ -70,6 +70,8 @@ secret() {
 for key in AUTH_SECRET DATABASE_URL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET MICROSOFT_CLIENT_ID MICROSOFT_CLIENT_SECRET RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET RESEND_API_KEY RESEND_FROM_EMAIL SUPPORT_EMAIL; do
   secret "$key" web
 done
+secret UPSTASH_REDIS_REST_URL web
+secret UPSTASH_REDIS_REST_TOKEN web
 secret MIGRATION_URL migrate
 random() { openssl rand -hex 32; }
 put() { printf '%s' "$2" | gcloud secrets versions add "$1" --data-file=- >/dev/null; }

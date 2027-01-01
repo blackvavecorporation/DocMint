@@ -15,6 +15,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { prismaMocks } = vi.hoisted(() => ({
   prismaMocks: {
+    $transaction: vi.fn(),
+    folder: { findFirst: vi.fn() },
     template: {
       findMany: vi.fn(),
       count: vi.fn(),
@@ -42,6 +44,7 @@ const whereOf = () => prismaMocks.template.findMany.mock.calls[0][0].where;
 describe('TemplateEngine.list — tenant isolation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    prismaMocks.$transaction.mockImplementation(fn => fn(prismaMocks));
     prismaMocks.template.findMany.mockResolvedValue([]);
     prismaMocks.template.count.mockResolvedValue(0);
   });
@@ -113,6 +116,7 @@ describe('TemplateEngine.list — tenant isolation', () => {
 describe('DocumentEngine.create — document body persistence', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    prismaMocks.$transaction.mockImplementation(fn => fn(prismaMocks));
     prismaMocks.document.create.mockResolvedValue({ id: 'doc-1' });
     prismaMocks.documentVersion.create.mockResolvedValue({});
     prismaMocks.auditLog.create.mockResolvedValue({});
@@ -153,5 +157,14 @@ describe('DocumentEngine.create — document body persistence', () => {
     const [args] = prismaMocks.document.create.mock.calls[0];
     expect(args.data.organizationId).toBe('org-1');
     expect(args.data.userId).toBe('user-1');
+  });
+});
+it('refuses a document folder outside the current user scope', async () => {
+  prismaMocks.$transaction.mockImplementation(fn => fn(prismaMocks));
+  prismaMocks.folder.findFirst.mockResolvedValue(null);
+  await expect(DocumentEngine.create({title:'Draft', documentType:'Letter', folderId:'other'},
+    'org-a','writer-a')).rejects.toThrow('Folder not found');
+  expect(prismaMocks.folder.findFirst).toHaveBeenCalledWith({
+    where: {id:'other',organizationId:'org-a',userId:'writer-a'}, select:{id:true},
   });
 });

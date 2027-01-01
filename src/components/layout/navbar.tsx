@@ -23,6 +23,7 @@ export function Navbar() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const path = usePathname();
+  const dashboard = session?.user?.role === 'SUPER_ADMIN' ? '/admin/dashboard' : '/dashboard';
   const isAuthenticated = !!session?.user;
 
   return (
@@ -53,7 +54,7 @@ export function Navbar() {
 
             {isAuthenticated ? (
               <div className="flex items-center space-x-3">
-                <Link href="/dashboard">
+                <Link href={dashboard}>
                   <Button variant="ghost" size="sm">
                     <LayoutDashboard className="w-4 h-4 mr-2" />
                     Dashboard
@@ -84,7 +85,7 @@ export function Navbar() {
                           <p className="text-xs text-gray-500">{session.user.email}</p>
                         </div>
                         <Link
-                          href="/dashboard"
+                          href={dashboard}
                           className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
                           onClick={() => setUserMenuOpen(false)}
                         >
@@ -185,7 +186,7 @@ export function Navbar() {
               {isAuthenticated ? (
                 <>
                   <Link
-                    href="/dashboard"
+                    href={dashboard}
                     onClick={() => setMobileMenuOpen(false)}
                     className="px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg"
                   >

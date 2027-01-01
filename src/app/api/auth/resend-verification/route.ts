@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     }
 
     // At most one verification link per email per minute.
-    if (!checkRateLimit(`resend:${email}`, 1, 60_000)) {
+    if (!await checkRateLimit(`resend:${email}`, 1, 60_000)) {
       return NextResponse.json(
         {
           success: true,
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
 
     // Per-address only is keyed entirely on attacker-supplied input, so it was
     // unbounded across distinct targets and each call sent a real email.
-    if (!checkRateLimit(`resend:ip:${getClientIp(request)}`, 5, 3_600_000)) {
+    if (!await checkRateLimit(`resend:ip:${getClientIp(request)}`, 5, 3_600_000)) {
       return NextResponse.json(
         {
           success: true,

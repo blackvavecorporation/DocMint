@@ -1,21 +1,5 @@
-/**
- * Minimal in-memory sliding-window rate limiter.
- *
- * Shared by the public-facing API routes (signup, login, instant flows,
- * contact, webhook, resend) so the same semantics and the same caveats apply
- * everywhere.
- *
- * CAVEATS (by design, documented once here):
- * - State is per-process/instance — on multiple instances each has its own
- *   bucket. It blunts abuse on a single Node server; it is not a distributed
- *   limiter (use Redis/Upstash for that).
- * - It keys off the client IP, which on a proxied deployment is the first
- *   `x-forwarded-for` hop — spoofable when the app is directly reachable.
- *   Treat it as abuse-blunting, not a security boundary.
- * - Cleanup is lazy (on access) so no setInterval leaks keep a serverless
- *   warm instance alive.
- */
-
+// Use an atomic fixed window across instances when a Redis REST endpoint is configured.
+// Local development keeps its bounded in-process map.
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
 /**
@@ -129,7 +113,30 @@ export function getClientIp(request: Request): string {
  * Allow `maxRequests` in `windowMs`, then block until the window rolls over.
  * Returns true when the request is allowed.
  */
-export function checkRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
+async function redisLimit(url: string, token: string, key: string, max: number, windowMs: number) {
+  if (!url.startsWith('https://') || !token) return false;
+  try {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
+    const id = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+    const response = await fetch(url, {
+      method: 'POST', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(2500),
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(['EVAL',
+        "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]) end; return n",
+        1, 'docmint:limit:' + id, windowMs]),
+    });
+    if (!response.ok) return false;
+    const { result } = await response.json();
+    return Number.isSafeInteger(result) && result > 0 && result <= max;
+  } catch {
+    return false;
+  }
+}
+
+export function checkRateLimit(key: string, maxRequests: number, windowMs: number): boolean | Promise<boolean> {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (url || token) return redisLimit(url || '', token || '', key, maxRequests, windowMs);
   const now = Date.now();
   cleanup(now);
   const record = buckets.get(key);

@@ -243,52 +243,58 @@ export class DocumentEngine {
    * Create a new document
    */
   static async create(input: DocumentCreateInput, tenantId: string, userId: string): Promise<DocumentData> {
-    const document = await prisma.document.create({
-      data: {
-        organizationId: tenantId,
-        userId,
-        title: input.title,
-        description: input.description,
-        documentType: input.documentType,
-        categoryId: input.categoryId,
-        folderId: input.folderId,
-        content: toJson(input.content || {}),
-        variables: toJson(input.variables || {}),
-        // The document body. Omitting this made every document created from a
-        // template open as a blank editor, because this is the column the
-        // editor loads and every export path renders from.
-        htmlContent: input.htmlContent ?? null,
-        status: 'DRAFT',
-        version: 1,
-      },
-    });
+    return prisma.$transaction(async tx => {
+      if (input.folderId != null && (typeof input.folderId !== 'string' ||
+          !await tx.folder.findFirst({ where: { id: input.folderId, organizationId: tenantId, userId }, select: { id: true } }))) {
+        throw new Error('Folder not found');
+      }
+      const document = await tx.document.create({
+        data: {
+          organizationId: tenantId,
+          userId,
+          title: input.title,
+          description: input.description,
+          documentType: input.documentType,
+          categoryId: input.categoryId,
+          folderId: input.folderId,
+          content: toJson(input.content || {}),
+          variables: toJson(input.variables || {}),
+          // The document body. Omitting this made every document created from a
+          // template open as a blank editor, because this is the column the
+          // editor loads and every export path renders from.
+          htmlContent: input.htmlContent ?? null,
+          status: 'DRAFT',
+          version: 1,
+        },
+      });
 
-    // Create initial version
-    await prisma.documentVersion.create({
-      data: {
-        documentId: document.id,
-        userId,
-        version: 1,
-        content: toJson(input.content || {}),
-        variables: toJson(input.variables || {}),
-        htmlContent: input.htmlContent ?? null,
-        changeNote: 'Initial version',
-      },
-    });
+      // Create initial version
+      await tx.documentVersion.create({
+        data: {
+          documentId: document.id,
+          userId,
+          version: 1,
+          content: toJson(input.content || {}),
+          variables: toJson(input.variables || {}),
+          htmlContent: input.htmlContent ?? null,
+          changeNote: 'Initial version',
+        },
+      });
 
-    // Audit log
-    await prisma.auditLog.create({
-      data: {
-        organizationId: tenantId,
-        userId,
-        action: 'DOCUMENT_CREATED',
-        entity: 'Document',
-        entityId: document.id,
-        description: `Document "${input.title}" created`,
-      },
-    });
+      // Audit log
+      await tx.auditLog.create({
+        data: {
+          organizationId: tenantId,
+          userId,
+          action: 'DOCUMENT_CREATED',
+          entity: 'Document',
+          entityId: document.id,
+          description: `Document "${input.title}" created`,
+        },
+      });
 
-    return document as unknown as DocumentData;
+      return document as unknown as DocumentData;
+    });
   }
 
   /**
@@ -344,34 +350,41 @@ export class DocumentEngine {
     tenantId: string,
     userId: string
   ): Promise<DocumentData> {
-    const existing = await prisma.document.findFirst({
-      where: { id, organizationId: tenantId },
+    return prisma.$transaction(async tx => {
+      if (input.folderId != null && (typeof input.folderId !== 'string' ||
+          !await tx.folder.findFirst({ where: { id: input.folderId, organizationId: tenantId, userId }, select: { id: true } }))) {
+        throw new Error('Folder not found');
+      }
+      const existing = await tx.document.findFirst({
+        where: { id, organizationId: tenantId },
+      });
+
+      if (!existing) throw new Error('Document not found');
+
+      const updated = await tx.document.update({
+        where: { id, organizationId: tenantId, deletedAt: null },
+        data: {
+          ...DocumentEngine.pickUpdatableFields(input),
+          version: { increment: 1 },
+          lastEditedAt: new Date(),
+        } as unknown as Prisma.DocumentUpdateInput,
+      });
+
+      // Create version snapshot
+      await tx.documentVersion.create({
+        data: {
+          documentId: id,
+          userId,
+          version: updated.version,
+          content: toJson(updated.content || {}),
+          variables: toJson(updated.variables || {}),
+          htmlContent: updated.htmlContent,
+          changeNote: 'Updated',
+        },
+      });
+
+      return updated as unknown as DocumentData;
     });
-
-    if (!existing) throw new Error('Document not found');
-
-    const updated = await prisma.document.update({
-      where: { id },
-      data: {
-        ...DocumentEngine.pickUpdatableFields(input),
-        version: existing.version + 1,
-        lastEditedAt: new Date(),
-      } as unknown as Prisma.DocumentUpdateInput,
-    });
-
-    // Create version snapshot
-    await prisma.documentVersion.create({
-      data: {
-        documentId: id,
-        userId,
-        version: existing.version + 1,
-        content: toJson(updated.content || {}),
-        variables: toJson(updated.variables || {}),
-        changeNote: 'Updated',
-      },
-    });
-
-    return updated as unknown as DocumentData;
   }
 
   /**

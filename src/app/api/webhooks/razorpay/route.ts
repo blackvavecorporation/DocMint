@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
     }
     
     // 0c. Rate limiting: max 10 requests per second per IP
-    if (!checkRateLimit(`webhook:${clientIp}`, 10, 1000)) {
+    if (!await checkRateLimit(`webhook:${clientIp}`, 10, 1000)) {
       await logPaymentEvent(
         SecurityEventAction.WEBHOOK_RATE_LIMITED,
         false,

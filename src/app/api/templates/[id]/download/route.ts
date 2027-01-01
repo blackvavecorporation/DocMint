@@ -21,7 +21,7 @@ export async function POST(
     // anonymously. Its sibling render paths are already throttled
     // (/api/instant/download and /api/instant/sample, 10/min) — this one was
     // missed, which made it an anonymous render-amplification endpoint.
-    if (!checkRateLimit(`template-download:${getClientIp(request)}`, 10, 60_000)) {
+    if (!await checkRateLimit(`template-download:${getClientIp(request)}`, 10, 60_000)) {
       return NextResponse.json(
         { success: false, error: 'Too many download requests. Please wait a minute.' },
         { status: 429 }

@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   try {
     // Applied before the database and bcrypt work, keyed by IP. Without it the
     // lookup below is an unauthenticated DoS amplifier.
-    if (!checkRateLimit(`verify-email:${getClientIp(request)}`, 10, 60_000)) {
+    if (!await checkRateLimit(`verify-email:${getClientIp(request)}`, 10, 60_000)) {
       return NextResponse.json(
         { success: false, error: 'Too many attempts. Please wait a minute.' },
         { status: 429 }

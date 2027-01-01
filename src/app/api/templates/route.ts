@@ -43,8 +43,8 @@ export async function GET(request: NextRequest) {
     // Try database first, fall back to static sample data on failure
     try {
       const result = await TemplateEngine.list(options);
-      // If DB returned data, use it
-      if (result.data && result.data.length > 0) {
+      // Empty search results are valid and must not switch to demo data.
+      if (Array.isArray(result.data)) {
         // Premium templates: strip paywalled fields (htmlTemplate, variables,
         // placeholders, content) unless the caller holds premium access. The
         // instant (₹9) flow only ever requests isPremium=false templates, so
@@ -71,7 +71,10 @@ export async function GET(request: NextRequest) {
       fallbackResult.data = [{ ...full, ...fallbackResult.data[0] }];
     }
 
-    return NextResponse.json({ success: true, ...fallbackResult, usingFallback: true });
+    const data = await Promise.all(fallbackResult.data.map(t =>
+      TemplateEngine.sanitizeTemplateForCaller({ ...t }, session)
+    ));
+    return NextResponse.json({ success: true, ...fallbackResult, data, usingFallback: true });
   } catch (error) {
     console.error('Templates list error:', error);
     return NextResponse.json(

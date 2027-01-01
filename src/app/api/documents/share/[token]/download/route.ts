@@ -89,8 +89,8 @@ export async function POST(
       const clientIp = getClientIp(request);
       const keys = sharePasswordRateLimitKeys(share.token, clientIp);
       if (
-        !checkRateLimit(keys.token, SHARE_PASSWORD_MAX_ATTEMPTS, SHARE_PASSWORD_WINDOW_MS) ||
-        !checkRateLimit(keys.ip, SHARE_PASSWORD_MAX_ATTEMPTS * 4, SHARE_PASSWORD_WINDOW_MS)
+        !await checkRateLimit(keys.token, SHARE_PASSWORD_MAX_ATTEMPTS, SHARE_PASSWORD_WINDOW_MS) ||
+        !await checkRateLimit(keys.ip, SHARE_PASSWORD_MAX_ATTEMPTS * 4, SHARE_PASSWORD_WINDOW_MS)
       ) {
         return NextResponse.json(
           { success: false, error: 'Too many attempts. Try again later.' },

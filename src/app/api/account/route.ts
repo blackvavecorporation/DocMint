@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
 
     // Brute-force guard: an attacker with a stolen cookie still has to guess
     // the current password, and each guess costs a bcrypt comparison.
-    if (!checkRateLimit(`account-password:${getClientIp(request)}`, 5, 15 * 60_000)) {
+    if (!await checkRateLimit(`account-password:${getClientIp(request)}`, 5, 15 * 60_000)) {
       return NextResponse.json(
         { success: false, error: 'Too many attempts. Please try again later.' },
         { status: 429 }

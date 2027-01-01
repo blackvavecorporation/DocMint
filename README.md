@@ -285,3 +285,7 @@ A production setup lives in [`deploy/`](./deploy) (docker-compose + nginx with w
 ## 📄 License
 
 Private — this repository is not open source.
+
+## Local development on Windows
+
+For the existing DocMint PostgreSQL 16 setup, run ./scripts/start-local.ps1 in PowerShell after restarting the computer. The database listens only on 127.0.0.1 port 56548. Use the local admin settings in the ignored .env.local. If LOCAL_MAIL_DIR is set in development and Resend is unset, verification and recovery emails are written as JSON in that private directory. Keep these files private and remove expired messages. A new checkout must first provision its own database and credentials.

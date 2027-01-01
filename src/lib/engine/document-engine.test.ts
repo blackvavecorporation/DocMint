@@ -132,6 +132,7 @@ describe('DocumentEngine', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    (prisma.$transaction as ReturnType<typeof vi.fn>).mockImplementation(async fn => fn(prisma));
   });
 
   // ─── create ──────────────────────────────────────────────
@@ -299,7 +300,7 @@ describe('DocumentEngine', () => {
         }
         // Server-controlled fields must still be applied.
         expect(data.title).toBe('legit');
-        expect(data.version).toBe(mockDocument.version + 1);
+        expect(data.version).toEqual({ increment: 1 });
       });
 
       it('still allows the legitimate editable columns through', async () => {

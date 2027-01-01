@@ -38,7 +38,7 @@ export default function InstantDownloadPage() {
         if (data.success) {
           setSampleMode(Boolean(data.usingFallback));
           setTemplates(data.data || []);
-          const cats = [...new Set(data.data.map((t: PublicTemplate) => t.documentCategory || t.category))] as string[];
+          const cats = [...new Set<string>(data.data.map((t: PublicTemplate) => t.documentCategory || t.category).filter((v: unknown) => typeof v === 'string' && v))];
           setCategories(cats);
         }
       } catch (err) {
@@ -48,7 +48,8 @@ export default function InstantDownloadPage() {
         setIsLoading(false);
       }
     };
-    fetchTemplates();
+    const timer = setTimeout(fetchTemplates, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const filteredTemplates = templates.filter((t) => {

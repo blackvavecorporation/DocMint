@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     // Applied before body parsing so a flood of submissions cannot force
     // repeated JSON work even when it fails validation.
     const ip = getClientIp(request);
-    if (!checkRateLimit(`contact:${ip}`, 1, 60_000)) {
+    if (!await checkRateLimit(`contact:${ip}`, 1, 60_000)) {
       return NextResponse.json(
         { error: 'Please wait at least 1 minute between submissions' },
         { status: 429 }

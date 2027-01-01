@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   try {
     // Abuse guard: rendering is CPU-heavy, so cap previews per IP.
     const ip = getClientIp(request);
-    if (!checkRateLimit(`preview:${ip}`, 30, 60_000)) {
+    if (!await checkRateLimit(`preview:${ip}`, 30, 60_000)) {
       return NextResponse.json(
         { success: false, error: 'Too many preview requests. Please slow down.' },
         { status: 429 }

@@ -53,3 +53,7 @@ gha-creds-*.json
 .gcloud
 *.local.json
 .baseline.prisma
+
+.mail/
+.pgdata/
+maintenance.env

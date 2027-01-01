@@ -152,7 +152,7 @@ function buildSampleTemplates(): SampleTemplate[] {
       description: desc,
       documentCategory: cat,
       visibility: 'PUBLIC',
-      usageCount: Math.floor(Math.random() * 500) + 10,
+      usageCount: 0,
       isPremium: PREMIUM_TEMPLATE_NAMES.includes(name),
       version: 1,
       createdAt: created,

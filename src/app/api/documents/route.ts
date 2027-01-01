@@ -71,6 +71,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: document });
   } catch (error) {
+    if (error instanceof Error && error.message === 'Folder not found') {
+      return NextResponse.json({ success: false, error: error.message }, { status: 404 });
+    }
     console.error('Document creation error:', error);
     return NextResponse.json(
       { success: false, error: 'Failed to create document' },

@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   try {
     // Abuse guard: paid downloads are heavy to generate.
     const ip = getClientIp(request);
-    if (!checkRateLimit(`instant-download:${ip}`, 10, 60_000)) {
+    if (!await checkRateLimit(`instant-download:${ip}`, 10, 60_000)) {
       return NextResponse.json(
         { success: false, error: 'Too many download requests. Please slow down.' },
         { status: 429 }

@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
   try {
     // Abuse guard: each order is a real Razorpay API call.
     const ip = getClientIp(request);
-    if (!checkRateLimit(`create-order:${ip}`, 10, 60_000)) {
+    if (!await checkRateLimit(`create-order:${ip}`, 10, 60_000)) {
       return NextResponse.json(
         { success: false, error: 'Too many order requests. Please slow down.' },
         { status: 429 }

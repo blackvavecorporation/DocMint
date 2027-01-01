@@ -13,7 +13,7 @@ class MissingAccount extends Error {}
 export async function POST(request: NextRequest) {
   try {
     // Before any DB or bcrypt work, keyed by IP.
-    if (!checkRateLimit(`reset-password:${getClientIp(request)}`, 10, 60_000)) {
+    if (!await checkRateLimit(`reset-password:${getClientIp(request)}`, 10, 60_000)) {
       return NextResponse.json(
         { success: false, error: 'Too many attempts. Please wait a minute.' },
         { status: 429 }

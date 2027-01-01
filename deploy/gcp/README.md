@@ -82,3 +82,7 @@ Traffic rollback does not reverse database migrations or secret rotations. Use b
 ## References
 
 [Google GitHub authentication](https://github.com/google-github-actions/auth) · [Cloud SQL instance flags](https://cloud.google.com/sdk/gcloud/reference/sql/instances/create) · [Cloud Run jobs](https://cloud.google.com/sdk/gcloud/reference/run/jobs/deploy) · [Service URLs](https://cloud.google.com/run/docs/triggering/https-request) · [Traffic controls](https://cloud.google.com/sdk/gcloud/reference/run/services/update-traffic)
+
+## Distributed quotas
+
+For each stage use its own Upstash Redis database. After bootstrap run bash deploy/gcp/secrets.sh UPSTASH_REDIS_REST_URL and bash deploy/gcp/secrets.sh UPSTASH_REDIS_REST_TOKEN. Set the GitHub environment variable SHARED_QUOTAS to true and redeploy. Verify shared limits and availability before launch. A configured quota store fails closed on errors. Without these settings rate limits are process-local.
