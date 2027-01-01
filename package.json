@@ -68,7 +68,7 @@
     "clsx": "^2.1.1",
     "docx": "^9.7.1",
     "dompurify": "^3.4.12",
-    "framer-motion": "^12.42.2",
+    "framer-motion": "^15.0.3",
     "jsonwebtoken": "^9.0.3",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.27.0",
