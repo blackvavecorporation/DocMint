@@ -1,0 +1,104 @@
+name: DocMint
+on:
+  push:
+    branches: [dev, testing, production]
+  pull_request:
+    branches: [dev, testing, production]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  quality:
+    name: Release checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: docmint
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify promotion source
+        env:
+          BOOTSTRAP_ONLY: ${{ vars.DEPLOY_ENABLED != 'true' }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash deploy/gcp/gate.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install prisma generate
+      - name: Replay migrations and check schema
+        env:
+          DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/docmint
+        run: |
+          npx --no-install prisma migrate deploy --config prisma/prisma.config.ts
+          npx --no-install prisma migrate diff --config prisma/prisma.config.ts --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high
+      - run: npm run build
+        env:
+          AUTH_SECRET: ci-placeholder-secret-for-build-only
+          NEXT_PUBLIC_APP_URL: https://ci.example.invalid
+
+  deploy:
+    name: Cloud Run release
+    needs: quality
+    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
+    environment: ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: cloud-run-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reject superseded releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_PROVIDER }}
+          service_account: docmint-deploy@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - id: release
+        run: bash deploy/gcp/release.sh deploy
+      - id: smoke
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_PROVIDER }}
+          service_account: docmint-deploy@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+          token_format: id_token
+          id_token_audience: ${{ steps.release.outputs.audience }}
+          id_token_include_email: true
+          create_credentials_file: false
+      - name: Verify candidate and switch traffic
+        env:
+          CANDIDATE: ${{ steps.release.outputs.candidate }}
+          ID_TOKEN: ${{ steps.smoke.outputs.id_token }}
+        run: bash deploy/gcp/release.sh promote
