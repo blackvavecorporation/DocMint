@@ -110,7 +110,7 @@ export default function AdminUsersPage() {
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {['', 'USER', 'ADMIN', 'SUPER_ADMIN'].map((r) => (
                 <Button
                   key={r}

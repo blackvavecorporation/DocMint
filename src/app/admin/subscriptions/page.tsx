@@ -182,14 +182,14 @@ export default function AdminSubscriptionsPage() {
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               />
             </div>
-            <div className="flex gap-2 overflow-x-auto">
+            <div className="flex flex-wrap gap-2">
               {['', 'ACTIVE', 'EXPIRED', 'CANCELLED', 'GRACE_PERIOD'].map((s) => (
                 <Button key={s} variant={statusFilter === s ? 'default' : 'outline'} size="sm" onClick={() => { setStatusFilter(s); setPage(1); }}>
                   {s || 'All'}
                 </Button>
               ))}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {['', 'FREE', 'PREMIUM', 'ENTERPRISE'].map((p) => (
                 <Button key={p} variant={planFilter === p ? 'default' : 'outline'} size="sm" onClick={() => { setPlanFilter(p); setPage(1); }}>
                   {p || 'All Plans'}
