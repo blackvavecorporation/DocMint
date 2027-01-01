@@ -21,7 +21,7 @@ COPY . .
 RUN npx prisma generate
 
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN DATABASE_URL=postgresql://build@127.0.0.1:1/build npm run build
 
 # Stage 3: Production Runner
 FROM node:20-alpine AS runner

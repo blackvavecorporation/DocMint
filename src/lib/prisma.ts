@@ -14,9 +14,7 @@ function createPrismaClient(): PrismaClient {
   const connectionString = process.env.DATABASE_URL;
 
   if (!connectionString) {
-    console.error('[PRISMA] DATABASE_URL is not set. PrismaClient will fail.');
-    // Still return a client so the error surfaces clearly
-    return new PrismaClient({ log: ['error'] });
+    throw new Error('Set DATABASE_URL before starting DocMint.');
   }
 
   try {

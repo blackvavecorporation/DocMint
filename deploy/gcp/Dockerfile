@@ -19,7 +19,7 @@ FROM deps AS build
 COPY . .
 ARG SITE_URL
 ENV NEXT_PUBLIC_APP_URL=$SITE_URL
-RUN test -n "$SITE_URL" && AUTH_SECRET="$(openssl rand -hex 32)" npm run build
+RUN test -n "$SITE_URL" && AUTH_SECRET="$(openssl rand -hex 32)" DATABASE_URL=postgresql://build@127.0.0.1:1/build npm run build
 
 FROM base AS web
 ENV NODE_ENV=production PORT=8080 HOSTNAME=0.0.0.0

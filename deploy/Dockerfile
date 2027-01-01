@@ -22,7 +22,7 @@ COPY . .
 RUN npx prisma generate
 
 # Build Next.js
-RUN npm run build
+RUN DATABASE_URL=postgresql://build@127.0.0.1:1/build npm run build
 
 # ─── Production Image ───
 FROM node:20-alpine AS runner
